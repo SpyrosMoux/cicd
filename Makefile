@@ -1,5 +1,5 @@
 # Define variables for reuse
-GO_CMD = go build -o
+GO_BUILD_CMD = go build -o
 API_DIR = cmd/api
 RUNNER_DIR = cmd/runner
 LOGCOLLECTOR_DIR = cmd/logcollector
@@ -14,17 +14,18 @@ TAG ?= latest
 .PHONY: build-api build-runner build-all \
         build-api-docker build-runner-docker build-all-docker \
         deploy-local-deps deploy-local-runner deploy-local-api deploy-local \
+        deploy-docker-deps deploy-docker-runner deploy-docker-api deploy-docker \
         proxy-webhook clean
 
 # Binary builds
 build-api:
-	$(GO_CMD) $(BUILD_DIR)/api/ $(API_DIR)/main.go
+	$(GO_BUILD_CMD) $(BUILD_DIR)/api/ $(API_DIR)/main.go
 
 build-runner:
-	$(GO_CMD) $(BUILD_DIR)/runner/ $(RUNNER_DIR)/main.go
+	$(GO_BUILD_CMD) $(BUILD_DIR)/runner/ $(RUNNER_DIR)/main.go
 
 build-logcollector:
-	$(GO_CMD) $(BUILD_DIR)/logcollector/ $(LOGCOLLECTOR_DIR)/main.go
+	$(GO_BUILD_CMD) $(BUILD_DIR)/logcollector/ $(LOGCOLLECTOR_DIR)/main.go
 
 build-all: build-api build-runner build-logcollector
 
@@ -68,23 +69,42 @@ test-ui-dev:
 
 deploy-dashboard: deploy-local-api deploy-local-logcollector deploy-local-ui
 
-# Local deployments
-deploy-local-deps:
+# # Local deployments
+#
+# ISSUES:
+# 	1. runner directory /flowforge
+# 	2. dependencies
+# 	3. prefer make dev (don't know if it fits, something to think about)
+# 	4. how to trigger pipeline locally
+#
+# deploy-local-api:
+# 	go run $(API_DIR)/main.go
+#
+# deploy-local-runner:
+# 	go run $(RUNNER_DIR)/main.go
+#
+# deploy-local-logcollector:
+# 	go run $(LOGCOLLECTOR_DIR)/main.go
+#
+# deploy-local: deploy-local-api deploy-local-runner deploy-local-logcollector
+
+# Docker deployments
+deploy-docker-deps:
 	docker compose -f docker/docker-compose.deps.yaml up -d
 
-deploy-local-runner: deploy-local-deps
+deploy-docker-runner: deploy-docker-deps
 	docker compose -f docker/docker-compose.runner.yaml up -d
 
-deploy-local-api: deploy-local-deps
+deploy-docker-api: deploy-docker-deps
 	docker compose -f docker/docker-compose.api.yaml up -d
 
-deploy-local-logcollector: deploy-local-deps
+deploy-docker-logcollector: deploy-docker-deps
 	docker compose -f docker/docker-compose.logcollector.yaml up -d
 
-deploy-local-ui: deploy-local-api deploy-local-logcollector
+deploy-docker-ui: deploy-docker-api deploy-docker-logcollector
 	docker compose -f docker/docker-compose.ui.yaml up -d --build
 
-deploy-local: deploy-local-deps deploy-local-runner deploy-local-api deploy-local-logcollector deploy-local-ui
+deploy-docker: deploy-docker-deps deploy-docker-runner deploy-docker-api deploy-docker-logcollector deploy-docker-ui
 
 deploy-dev-server:
 	docker compose -f docker/docker-compose.dev-server.yaml pull
